@@ -59,6 +59,57 @@
   .more { display: block; margin: 16px auto; }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
   #filtersToggle { display: none; }
+  main[hidden], section[hidden] { display: none !important; }
+  body.outreach .jobs-only { display: none !important; }
+  #outreachView { max-width: 1080px; margin: 0 auto; padding: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar input[type=search] { flex: 1 1 200px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; }
+  .toolbar select { width: auto; }
+  .seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  a.chip { text-decoration: none; }
+  a.chip:hover { border-color: var(--accent); color: var(--accent); }
+  details.add summary { cursor: pointer; font-weight: 600; }
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .add-grid textarea { grid-column: 1 / -1; }
+  input.txt, textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; }
+  textarea { resize: vertical; }
+  .ocard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .ocard.skipped { opacity: .55; }
+  .ohead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .ohead h3 { margin: 0; font-size: 16px; }
+  .ohead h3 a { color: var(--ink); }
+  .news { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .news a { color: inherit; }
+  .orow { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+  .orow b { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+  .orow a { color: var(--accent); }
+  button.chip { cursor: pointer; font: inherit; font-size: 12px; }
+  button.email { color: var(--accent); border-color: var(--accent); }
+  .chip.st-contacted { background: #e7eefc; color: #1c3a7a; border-color: transparent; }
+  .chip.st-replied { background: var(--accent); color: #fff; border-color: transparent; }
+  .chip.followup { background: #fff3cd; color: #6b4e00; border-color: transparent; }
+  .oactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .composer { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+  .composer .hint { margin: 0; }
+  .composer select[data-lang] { width: auto; }
+  .composer button[data-act=ai] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .notes { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .notes h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .notes dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; margin: 0; }
+  .notes dt { color: var(--muted); }
+  .notes dd { margin: 0; overflow-wrap: anywhere; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes .kw { display: inline-block; margin: 0 4px 4px 0; }
+  .wc { font-size: 12px; color: var(--muted); text-align: right; }
+  .wc.long { color: var(--danger); }
+  @media (max-width: 600px) { .notes dl { grid-template-columns: 1fr; } .notes dt { margin-top: 4px; } }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .chip.st-contacted { background: #1f2c4a; color: #b9cdff; }
+    :root:not([data-theme="light"]) .chip.followup { background: #3d3200; color: #ffe46b; }
+  }
+  @media (max-width: 600px) { .add-grid { grid-template-columns: 1fr; } }
   @media (max-width: 860px) {
     main { grid-template-columns: 1fr; }
     aside { position: static; max-height: none; display: none; }
@@ -71,14 +122,14 @@
 <header>
   <div class="bar">
     <span class="brand">Job Finder</span>
-    <input id="q" type="search" placeholder="Keywords: job title, skill, company…" autocomplete="off">
-    <label class="row" style="margin:0;white-space:nowrap"><input type="checkbox" id="title_only" checked> Titles only</label>
-    <select id="sort" style="width:auto">
+    <input id="q" class="jobs-only" type="search" placeholder="Keywords: job title, skill, company…" autocomplete="off">
+    <label class="row jobs-only" style="margin:0;white-space:nowrap"><input type="checkbox" id="title_only" checked> Titles only</label>
+    <select id="sort" class="jobs-only" style="width:auto">
       <option value="newest">Newest first</option>
       <option value="relevance">Most relevant</option>
     </select>
-    <span class="tabs"><button id="tabAll" class="on">Results</button> <button id="tabSaved">Saved (<span id="savedCount">0</span>)</button></span>
-    <button id="filtersToggle">Filters</button>
+    <span class="tabs"><button id="tabAll" class="on">Results</button> <button id="tabSaved">Saved (<span id="savedCount">0</span>)</button> <button id="tabOutreach">Outreach</button></span>
+    <button id="filtersToggle" class="jobs-only">Filters</button>
   </div>
 </header>
 
@@ -168,6 +219,36 @@
     <button id="more" class="more primary" hidden>Load more</button>
   </section>
 </main>
+
+<section id="outreachView" hidden>
+  <div class="panel">
+    <div class="toolbar">
+      <button id="oRefresh" class="primary">Find new seed rounds</button>
+      <select id="oDays"><option value="7">last 7 days</option><option value="14">last 14 days</option><option value="30">last 30 days</option></select>
+      <span id="oRefreshInfo" class="hint"></span>
+    </div>
+    <div class="links"><span class="hint">LinkedIn, last 24h (opens in your browser):</span><span id="oLinkedin"></span></div>
+  </div>
+
+  <details class="panel add" id="oAddBox">
+    <summary>Add a company (from a LinkedIn post, a friend, anywhere)</summary>
+    <div class="add-grid">
+      <input class="txt" id="oSite" placeholder="Website, e.g. acme.com">
+      <input class="txt" id="oName" placeholder="Company name (optional)">
+      <textarea id="oNote" rows="3" placeholder="Optional: paste the post or its link. Emails in it are picked up."></textarea>
+    </div>
+    <div class="oactions"><button id="oAdd" class="primary">Look up and add</button><span id="oAddInfo" class="hint"></span></div>
+  </details>
+
+  <div class="panel toolbar">
+    <span class="seg" id="oStatus"></span>
+    <input type="search" id="oSearch" placeholder="Filter by name, stack, news…">
+    <label class="row" style="margin:0"><input type="checkbox" id="oWeb"> React / mobile only</label>
+    <label class="row" style="margin:0"><input type="checkbox" id="oContact"> Has an email</label>
+  </div>
+  <div id="oErrors"></div>
+  <div id="oList"></div>
+</section>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -375,8 +456,261 @@ $("#clearSeen").addEventListener("click", async (e) => {
 $("#more").addEventListener("click", () => { state.page++; search(false); });
 $("#reset").addEventListener("click", () => { store.set("jf.filters", null); location.reload(); });
 $("#filtersToggle").addEventListener("click", () => $("#filters").classList.toggle("open"));
-$("#tabAll").addEventListener("click", () => { state.view = "all"; $("#tabAll").classList.add("on"); $("#tabSaved").classList.remove("on"); search(true); });
-$("#tabSaved").addEventListener("click", () => { state.view = "saved"; $("#tabSaved").classList.add("on"); $("#tabAll").classList.remove("on"); renderSaved(); });
+$("#tabAll").addEventListener("click", () => setView("all"));
+$("#tabSaved").addEventListener("click", () => setView("saved"));
+$("#tabOutreach").addEventListener("click", () => setView("outreach"));
+
+// ---------- Outreach tab ----------
+const O = { data: null, filter: store.get("jf.oFilter", "new"), open: new Set(), timers: {} };
+const STATUS_LABEL = { new: "New", contacted: "Contacted", replied: "Replied", skipped: "Skipped", all: "All" };
+const SOURCE_LABEL = { seed: "Seed round", manual: "Added", linkedin: "LinkedIn post" };
+const ENG = /engineer|developer|front|full.?stack|mobile|react|software|founding/i;
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+const daysSince = (d) => d ? Math.floor((Date.now() - new Date(d)) / 864e5) : 0;
+const isWeb = (c) => (c.stack || []).some((s) => ["React", "Next.js", "iOS app", "Android app"].includes(s));
+const engJobs = (c) => (c.jobs || []).filter((j) => ENG.test(j[1]));
+const allEmails = (c) => [...new Set([...(c.post_emails || []), ...(c.emails || [])])];
+// What from your CV fits each kind of company. Facts only from your CV: edit freely.
+const FIT = [
+  { when: (c, t) => t.has("Next.js") || t.has("React") || t.has("SaaS / dashboard"),
+    note: "Lead engineer on Briyo: built it from first commit to a SaaS with paying users (Next.js, TypeScript, PostgreSQL)", kw: ["Next.js", "TypeScript", "first commit to production"] },
+  { when: (c, t) => t.has("mobile app") || t.has("iOS app") || t.has("Android app"),
+    note: "React Native (Expo): Briyo's mobile app as sole mobile dev, LabLambWorks app (multi-account, UI overhaul), Kenz'up mobile payments app", kw: ["React Native", "Expo"] },
+  { when: (c, t) => t.has("payments") || t.has("fintech"),
+    note: "Stripe subscriptions + usage billing at Briyo; mobile payment app at Kenz'up", kw: ["Stripe", "billing", "payments"] },
+  { when: (c, t) => t.has("AI"),
+    note: "LLM generation pipelines with queue-based workers on Google Cloud (Briyo); AI review auto-replies (LabLambWorks)", kw: ["LLM", "background jobs"] },
+  { when: (c, t) => t.has("Morocco / Africa"),
+    note: "Based in Morocco, French + English", kw: ["Morocco"] },
+  { when: () => true, note: "Available now, remote (Morocco). Startup experience: 4 small teams since 2024", kw: ["available now"] },
+];
+const AMOUNT = /(?:[$€£]\s?\d[\d.,]*\s?(?:[MBK]|million|mn)?|\d[\d.,]*\s?(?:million|M|MDH|M€|k€)\s?(?:dollars|euros|€|\$)?)/i;
+
+function notesHtml(c) {
+  const tags = new Set([...(c.stack || []), ...(c.topics || [])]);
+  const fits = FIT.filter((f) => f.when(c, tags));
+  const amount = (c.news || "").match(AMOUNT)?.[0];
+  const eng = engJobs(c).map((j) => j[1]);
+  const kws = [...new Set([...(c.stack || []), ...(c.topics || []).filter((t) => t !== "B2B"), ...fits.flatMap((f) => f.kw)])];
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+  const roundAge = c.source === "seed" && c.date ? ` (${ago(c.date)})` : "";
+  return `<div class="notes">
+    <h4>Notes for your email</h4>
+    <dl>
+      ${row("What they do", c.about === undefined ? `<span class="hint">loading…</span>` : esc(c.about) || `<span class="hint">no description on their site: open it and look</span>`)}
+      ${row(c.source === "seed" ? "Their news" : "The post", c.news ? esc(c.news) + (amount ? ` · <b>${esc(amount)}</b>` : "") + esc(roundAge) : "")}
+      ${row("Write to", (c.people || []).length ? esc(c.people.join(", ")) : firstNames(c).length ? esc(firstNames(c).join(", ")) + ` <span class="hint">(from their emails; check who they are on LinkedIn)</span>` : `<span class="hint">no names on the site: check the company's LinkedIn page, "People" tab</span>`)}
+      ${row("Their stack", esc((c.stack || []).join(", ")))}
+      ${row("Open roles", eng.length ? esc(eng.slice(0, 5).join(" · ")) : (c.jobs || []).length ? "none in engineering" : "")}
+      ${row("Your fit", `<ul>${fits.map((f) => `<li>${esc(f.note)}</li>`).join("")}</ul>`)}
+      ${row("Keywords", kws.map((k) => `<span class="chip kw">${esc(k)}</span>`).join(""))}
+      ${row("Structure", `<ul><li>Why them: one real detail (the product, the round, a post)</li><li>One thing you built that matches</li><li>A small ask: a 15-min call, or a link to your work</li></ul><span class="hint">Under ~120 words. Your own words, your own mistakes.</span>`)}
+    </dl>
+  </div>`;
+}
+async function loadNotes(k) {
+  const c = O.data.companies[k];
+  if (!c || "about" in c || !c.site) { if (c && !("about" in c)) c.about = ""; return; }
+  const r = await fetch("/api/outreach/notes?key=" + encodeURIComponent(k)).then((x) => x.json()).catch(() => ({}));
+  c.about = r.about || ""; c.topics = r.topics || [];
+  const el = $(`.ocard[data-k="${CSS.escape(k)}"] .notes`);
+  if (el) el.outerHTML = notesHtml(c);
+}
+const ROLE_EMAIL = /^(contact|hello|hi|info|team|jobs|careers|hr|rh|recrutement|recruiting|talent|admin|office|founders?|bonjour)$/i;
+const firstNames = (c) => allEmails(c).map((e) => e.split("@")[0]).filter((u) => /^[a-z]{3,}$/i.test(u) && !ROLE_EMAIL.test(u))
+  .map((u) => u[0].toUpperCase() + u.slice(1));
+const words = (s) => (s.trim().match(/\S+/g) || []).length;
+
+const SAVED_HINT = "Draft saved automatically. Gmail opens with this text: attach your CV there, then press Send.";
+
+function setView(v) {
+  state.view = v;
+  for (const [id, name] of [["#tabAll", "all"], ["#tabSaved", "saved"], ["#tabOutreach", "outreach"]]) $(id).classList.toggle("on", v === name);
+  document.body.classList.toggle("outreach", v === "outreach");
+  $("main").hidden = v === "outreach";
+  $("#outreachView").hidden = v !== "outreach";
+  store.set("jf.view", v);
+  if (v === "outreach") loadOutreach();
+  else if (v === "saved") renderSaved();
+  else search(true);
+}
+
+async function loadOutreach() {
+  try { O.data = await fetch("/api/outreach").then((r) => r.json()); }
+  catch { $("#oErrors").innerHTML = `<div class="err">Can't reach the local server. Is server.py still running?</div>`; return; }
+  if (O.data.error) { $("#oErrors").innerHTML = `<div class="err">${esc(O.data.error)}</div>`; return; }
+  $("#oErrors").innerHTML = "";
+  $("#oLinkedin").innerHTML = O.data.linkedin.map((l) => `<a class="chip" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.q)}</a>`).join(" ");
+  renderRefresh();
+  renderOutreach();
+  if (O.data.refresh.running) setTimeout(loadOutreach, 4000);
+}
+
+function renderRefresh() {
+  const r = O.data.refresh, b = $("#oRefresh");
+  b.disabled = r.running;
+  b.textContent = r.running ? "Searching… (about a minute)" : "Find new seed rounds";
+  const upd = O.data.updated ? `Last update ${ago(O.data.updated)}` : "Nothing yet: click the button to search.";
+  $("#oRefreshInfo").textContent = r.error ? "Error: " + r.error : r.found != null && !r.running ? `${upd} · ${r.found} rounds found` : upd;
+}
+
+function renderOutreach() {
+  const all = Object.values(O.data.companies || {});
+  const counts = { all: all.length };
+  for (const c of all) counts[c.status] = (counts[c.status] || 0) + 1;
+  $("#oStatus").innerHTML = Object.keys(STATUS_LABEL).map((k) => `<button data-st="${k}" class="${O.filter === k ? "on" : ""}">${STATUS_LABEL[k]} ${counts[k] || 0}</button>`).join(" ");
+  const q = $("#oSearch").value.trim().toLowerCase();
+  const items = all.filter((c) => (O.filter === "all" || c.status === O.filter)
+      && (!$("#oWeb").checked || isWeb(c)) && (!$("#oContact").checked || allEmails(c).length)
+      && (!q || JSON.stringify([c.company, c.news, c.stack, c.site]).toLowerCase().includes(q)))
+    .sort((a, b) => (!a.site - !b.site) || (!engJobs(a).length - !engJobs(b).length) || (!isWeb(a) - !isWeb(b))
+      || (!allEmails(a).length - !allEmails(b).length) || (b.date || "").localeCompare(a.date || ""));
+  $("#oList").innerHTML = items.length ? items.map(ocard).join("")
+    : `<div class="empty">${all.length ? "Nothing here with these filters." : "No companies yet. Click “Find new seed rounds”, or add one by hand."}</div>`;
+}
+
+function ocard(c) {
+  const k = esc(c.key), d = c.draft || {}, open = O.open.has(c.key);
+  const follow = c.status === "contacted" && daysSince(c.contacted_at) >= 6;
+  const chips = [
+    `<span class="chip">${esc(SOURCE_LABEL[c.source] || c.source)}</span>`,
+    ...(c.stack || []).map((s) => `<span class="chip">${esc(s)}</span>`),
+    c.status !== "new" && `<span class="chip st-${c.status}">${STATUS_LABEL[c.status]}${c.contacted_at && c.status !== "skipped" ? " " + esc(c.contacted_at) : ""}</span>`,
+    follow && `<span class="chip followup">follow up? ${daysSince(c.contacted_at)} days, no reply</span>`,
+  ].filter(Boolean).join(" ");
+  const eng = engJobs(c), other = (c.jobs || []).length - eng.length;
+  const careers = [...(c.careers || []), ...(c.boards || [])];
+  const pe = c.post_emails || [];
+  const emails = [...pe.map((e) => [e, "in the post"]), ...(c.emails || []).filter((e) => !pe.includes(e)).map((e) => [e, "on their website"])];
+  return `<article class="ocard ${c.status === "skipped" ? "skipped" : ""}" data-k="${k}">
+    <div class="ohead">
+      <h3>${c.site ? `<a href="https://${esc(c.site)}" target="_blank" rel="noopener">${esc(c.company)}</a> <span class="hint">${esc(c.site)}</span>` : esc(c.company) + ` <span class="hint">website not found</span>`}</h3>
+      <span class="when">${esc(c.date || "")}</span>
+    </div>
+    ${c.news ? `<p class="news">${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.news)}</a>` : esc(c.news)}</p>` : ""}
+    <div class="meta">${chips}</div>
+    ${eng.length || other ? `<div class="orow"><b>Jobs</b>${eng.slice(0, 6).map((j) => `<a href="${esc(j[2])}" target="_blank" rel="noopener">${esc(j[1])}</a>`).join(" · ")}${other ? ` <span class="hint">+${other} non-engineering</span>` : ""}</div>` : ""}
+    ${careers.length ? `<div class="orow"><b>Careers</b>${careers.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ""))}</a>`).join(" · ")}</div>` : ""}
+    ${(c.people || []).length ? `<div class="orow"><b>People</b>${esc(c.people.join(", "))}</div>` : ""}
+    ${emails.length ? `<div class="orow"><b>Emails</b>${emails.map(([e, from]) => `<button class="chip email" data-email="${esc(e)}" title="Found ${from}. Click to add it to “To”.">${esc(e)}</button>`).join(" ")}</div>` : ""}
+    <div class="oactions">
+      <button data-act="write" class="${open ? "" : "primary"}">${open ? "Close" : d.body ? "Continue email" : "Write email"}</button>
+      ${c.status === "new" || c.status === "skipped" ? `<button data-act="contacted">Mark contacted</button>` : ""}
+      ${c.status === "contacted" ? `<button data-act="replied">They replied</button>` : ""}
+      ${c.status !== "skipped" ? `<button data-act="skipped">Skip</button>` : `<button data-act="new">Undo skip</button>`}
+    </div>
+    ${open ? `<div class="composer">
+      ${notesHtml(c)}
+      <input class="txt" data-f="to" placeholder="To (click an email above, or type one)" value="${esc(d.to)}">
+      <input class="txt" data-f="subject" placeholder="Subject" value="${esc(d.subject)}">
+      <textarea data-f="body" rows="8" placeholder="Write it yourself, or jot rough notes here (the angle, what to mention) and click “Draft with AI”.">${esc(d.body)}</textarea>
+      <div class="wc ${words(d.body || "") > 150 ? "long" : ""}" data-wc>${words(d.body || "")} words</div>
+      <p class="hint" data-saved>${SAVED_HINT}</p>
+      <div class="oactions">
+        <button data-act="ai" title="Claude writes a draft from the notes above (and from anything you typed in the body). Read and change it before sending.">✎ Draft with AI</button>
+        <select data-lang title="Language of the draft"><option value="">auto</option><option>English</option><option>French</option></select>
+        <button data-act="undo" hidden>Undo draft</button>
+        <button data-act="gmail" class="primary">Open in Gmail</button>
+        <button data-act="mailto">Open in mail app</button>
+        <button data-act="copy">Copy text</button>
+      </div>
+    </div>` : ""}
+  </article>`;
+}
+
+function draftOf(cardEl) {
+  const v = (f) => cardEl.querySelector(`[data-f=${f}]`)?.value || "";
+  return { to: v("to"), subject: v("subject"), body: v("body") };
+}
+async function saveDraft(k, cardEl) {
+  const draft = draftOf(cardEl);
+  O.data.companies[k].draft = draft;
+  await post("/api/outreach/status", { key: k, draft });
+  const s = cardEl.querySelector("[data-saved]"); if (s && s.textContent === "Saving…") s.textContent = SAVED_HINT;
+}
+async function flush(k, cardEl) { clearTimeout(O.timers[k]); if (cardEl.querySelector(".composer")) await saveDraft(k, cardEl); }
+async function setStatus(k, status) {
+  const c = await post("/api/outreach/status", { key: k, status });
+  if (!c.error) O.data.companies[k] = c;
+  if (status !== "new") O.open.delete(k);
+  renderOutreach();
+}
+
+$("#oList").addEventListener("input", (e) => {
+  const cardEl = e.target.closest(".ocard"); if (!cardEl || !e.target.dataset.f) return;
+  const k = cardEl.dataset.k;
+  const s = cardEl.querySelector("[data-saved]"); if (s) s.textContent = "Saving…";
+  if (e.target.dataset.f === "body") { const n = words(e.target.value), wc = cardEl.querySelector("[data-wc]"); wc.textContent = n + " words"; wc.classList.toggle("long", n > 150); }
+  clearTimeout(O.timers[k]); O.timers[k] = setTimeout(() => saveDraft(k, cardEl), 700);
+});
+$("#oList").addEventListener("click", async (e) => {
+  let cardEl = e.target.closest(".ocard"); if (!cardEl) return;
+  const k = cardEl.dataset.k;
+  const em = e.target.closest("[data-email]");
+  if (em) {
+    if (!O.open.has(k)) { O.open.add(k); renderOutreach(); loadNotes(k); cardEl = $(`.ocard[data-k="${CSS.escape(k)}"]`); }
+    const to = cardEl.querySelector("[data-f=to]");
+    const list = to.value.split(/[,;]\s*/).filter(Boolean);
+    if (!list.includes(em.dataset.email)) to.value = [...list, em.dataset.email].join(", ");
+    to.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === "write") {
+    if (O.open.has(k)) { await flush(k, cardEl); O.open.delete(k); } else O.open.add(k);
+    renderOutreach();
+    if (O.open.has(k)) loadNotes(k);
+    return;
+  }
+  if (["contacted", "replied", "skipped", "new"].includes(act)) { await flush(k, cardEl); return setStatus(k, act); }
+  const d = draftOf(cardEl);
+  if (act === "ai") {
+    const s = cardEl.querySelector("[data-saved]");
+    btn.disabled = true; btn.textContent = "Writing…"; s.textContent = "Claude is writing a draft (10–30 seconds)…";
+    const r = await post("/api/outreach/draft", { key: k, to: d.to, notes: d.body, language: cardEl.querySelector("[data-lang]").value })
+      .catch(() => ({ error: "Can't reach the local server." }));
+    btn.disabled = false; btn.textContent = "✎ Draft again";
+    if (r.error) { s.textContent = r.error; return; }
+    O.undo = O.undo || {}; O.undo[k] = d;
+    const set = (f, v) => { const el = cardEl.querySelector(`[data-f=${f}]`); el.value = v; };
+    if (r.subject) set("subject", r.subject);
+    set("body", r.body);
+    cardEl.querySelector("[data-f=body]").dispatchEvent(new Event("input", { bubbles: true }));
+    cardEl.querySelector("[data-act=undo]").hidden = false;
+    s.textContent = "AI draft: read it, fix what's wrong, make it sound like you. It saves as you edit.";
+    return;
+  }
+  if (act === "undo") {
+    const prev = O.undo?.[k]; if (!prev) return;
+    for (const f of ["subject", "body"]) cardEl.querySelector(`[data-f=${f}]`).value = prev[f];
+    cardEl.querySelector("[data-f=body]").dispatchEvent(new Event("input", { bubbles: true }));
+    btn.hidden = true; return;
+  }
+  if (act === "gmail") window.open("https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(d.to) + "&su=" + encodeURIComponent(d.subject) + "&body=" + encodeURIComponent(d.body), "_blank", "noopener");
+  if (act === "mailto") location.href = "mailto:" + d.to.split(/[,;]\s*/).filter(Boolean).map(encodeURIComponent).join(",").replace(/%40/g, "@") + "?subject=" + encodeURIComponent(d.subject) + "&body=" + encodeURIComponent(d.body);
+  if (act === "copy") { try { await navigator.clipboard.writeText(d.body); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy text"), 1500); } catch {} }
+  if (act === "gmail" || act === "mailto") {
+    const s = cardEl.querySelector("[data-saved]");
+    if (s) s.innerHTML = `Sent it? <button data-act="contacted">Mark contacted</button>`;
+  }
+});
+$("#oStatus").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (!b) return; O.filter = b.dataset.st; store.set("jf.oFilter", O.filter); renderOutreach(); });
+for (const id of ["#oSearch", "#oWeb", "#oContact"]) $(id).addEventListener("input", () => O.data && renderOutreach());
+$("#oRefresh").addEventListener("click", async () => {
+  const r = await post("/api/outreach/refresh", { days: +$("#oDays").value });
+  O.data.refresh = r.refresh; renderRefresh(); setTimeout(loadOutreach, 4000);
+});
+$("#oAdd").addEventListener("click", async () => {
+  const b = $("#oAdd"); b.disabled = true; $("#oAddInfo").textContent = "Looking it up… (10–20 seconds)";
+  const c = await post("/api/outreach/add", { site: $("#oSite").value, company: $("#oName").value, note: $("#oNote").value }).catch(() => ({ error: "Can't reach the local server." }));
+  b.disabled = false;
+  if (c.error) { $("#oAddInfo").textContent = c.error; return; }
+  $("#oAddInfo").textContent = `Added ${c.company}.`;
+  $("#oSite").value = $("#oName").value = $("#oNote").value = "";
+  O.filter = c.status === "new" ? "new" : "all"; store.set("jf.oFilter", O.filter);
+  await loadOutreach();
+});
 
 (async () => {
   $("#savedCount").textContent = Object.keys(saved).length;
@@ -384,7 +718,7 @@ $("#tabSaved").addEventListener("click", () => { state.view = "saved"; $("#tabSa
   const city = store.get("jf.filters", {})?.city;
   loadFilters();
   if ($("#country").value) await loadCities(city);
-  search(true);
+  setView(store.get("jf.view", "all"));
 })();
 </script>
 </body>

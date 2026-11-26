@@ -82,3 +82,17 @@ python outreach.py linkedin          # links to LinkedIn posts from the last 24h
 ```
 
 The website is guessed from the name (`acme.com`, `acme.ai`, `getacme.com`...), so a common name can point to the wrong company: check the site before writing. It doesn't send anything. Results go to `data/outreach_latest.csv` (with links to the news articles), and shown companies are remembered in `data/outreach_seen.json`.
+
+### Outreach tab in the web app
+
+`python server.py`, then the **Outreach** tab. It shows the same startups as cards:
+
+- **Find new seed rounds** runs the search above (about a minute). Companies found by the command line show up here too.
+- **Add a company**: give a website, and optionally paste a LinkedIn post or its link; emails in the post are picked up.
+- Each card has the news, stack, engineering jobs, careers page, people and emails (it says whether each email came from the post or the company's site). Click an email to put it in "To".
+- **Write email** opens notes for that company (what it does, the news and amount, who to write to, their stack and roles, which parts of your CV fit, keywords, a 3-point structure) above an empty form: no template, you write it. A word counter turns red past 150 words. The "fit" lines come from `FIT` in `static/index.html`; edit them when your CV changes. Drafts are saved as you type. **Open in Gmail** opens Gmail's compose window with your text (attach your CV there, then send it yourself); **Open in mail app** uses your default mail program.
+- **✎ Draft with AI** (optional) asks Claude for a short draft built from the card's notes and your CV, in English or French. Anything you typed in the body is used as notes for the angle. Read and edit it before sending; **Undo draft** puts your text back. If Claude Code is installed (the `claude` command), it uses that, so it runs on your Claude subscription. Otherwise it uses the Anthropic API (`pip install anthropic` + `ANTHROPIC_API_KEY`, billed as credits). Force one with `JOBFINDER_DRAFT=subscription` or `JOBFINDER_DRAFT=api`. The CV is read from `data/cv.md`, `../career-ops/cv.md`, or the path in `JOBFINDER_CV`; contact lines (phone, email) are removed first.
+- **Mark contacted** saves the date and adds the company to `data/applied.txt`. After 6 days without a "They replied", the card says "follow up?". **Skip** hides a company.
+- The LinkedIn chips open the last-24h post searches in your browser.
+
+Everything is kept in `data/outreach_companies.json`.

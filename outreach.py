@@ -8,7 +8,8 @@
 
 Only emails published on the company's own website are listed. The website is guessed from the company
 name (acme.com, acme.ai, getacme.com ...) and checked against the page title, so verify it before writing.
-Writes data/outreach_latest.csv and remembers shown companies in data/outreach_seen.json.
+Writes data/outreach_latest.csv, remembers shown companies in data/outreach_seen.json and adds them to
+data/outreach_companies.json, which the web app's Outreach tab (python server.py) reads.
 """
 import csv, email.utils, html, json, os, re, sys, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
@@ -167,6 +168,28 @@ def ats_jobs(slug):
     return jobs
 
 
+TOPICS = [("AI", r"\bAI\b|artificial intelligence|\bLLMs?\b|machine learning|\bagents?\b|\bIA\b"),
+          ("payments", r"payments?|checkout|billing|invoic|paiement|stripe"),
+          ("fintech", r"fintech|banking|lending|credit|insurance|financ|wealth"),
+          ("mobile app", r"apps\.apple\.com|play\.google\.com|mobile app|application mobile"),
+          ("SaaS / dashboard", r"\bSaaS\b|dashboard|platform|plateforme|workflow"),
+          ("marketplace", r"marketplace"), ("e-commerce", r"e-?commerce|online store|shopify"),
+          ("health", r"health|patient|clinic|santé"), ("education", r"education|learning|students?|school"),
+          ("legal", r"legal|lawyers?|contracts?|juridique"), ("HR / hiring", r"recruit|hiring platform|\bHR\b|payroll"),
+          ("real estate", r"real estate|property|immobilier"), ("logistics", r"logistics|delivery|shipping|fleet"),
+          ("B2B", r"\bB2B\b|for teams|enterprise"), ("Morocco / Africa", r"morocco|maroc|africa|afrique|\bMENA\b")]
+
+
+def site_about(home):
+    """One-line description (meta / og description, else title) and topic keywords from a homepage."""
+    meta = lambda attr: re.search(r'<meta[^>]+(?:name|property)=["\']' + attr + r'["\'][^>]*content=["\']([^"\']{20,400})', home, re.I) \
+        or re.search(r'<meta[^>]+content=["\']([^"\']{20,400})["\'][^>]*(?:name|property)=["\']' + attr, home, re.I)
+    m = meta("description") or meta("og:description") or re.search(r"<title[^>]*>([^<]{5,200})", home, re.I)
+    text = text_of(home)[:20000] + " " + " ".join(re.findall(r'href="([^"]+)"', home))
+    return {"about": html.unescape(m.group(1)).strip() if m else "",
+            "topics": [t for t, pat in TOPICS if re.search(pat, text, re.I)]}
+
+
 def lookup(domain, name=None):
     domain = re.sub(r"^https?://", "", domain).strip("/").split("/")[0]
     root = ".".join(domain.split(".")[-2:])
@@ -201,7 +224,7 @@ def lookup(domain, name=None):
     jobs = ats_jobs(slug)
     careers = [u for u, p in pages.items() if p and re.search(r"career|jobs|join", u, re.I)]
     return {"site": domain, "emails": emails[:6], "people": people[:4], "stack": stack, "boards": boards,
-            "careers": careers[:1], "jobs": jobs}
+            "careers": careers[:1], "jobs": jobs, **site_about(home)}
 
 
 def eng_titles(jobs):
@@ -215,13 +238,62 @@ LINKEDIN_QUERIES = ["recrute react", "recrute react native", "recrute frontend",
                     "founding engineer react hiring"]
 
 
+def linkedin_searches():
+    return [{"q": q, "url": "https://www.linkedin.com/search/results/content/?keywords=" + urllib.parse.quote(q)
+             + "&datePosted=%22past-24h%22&sortBy=%22date_posted%22"} for q in LINKEDIN_QUERIES]
+
+
 def linkedin_links():
     print("Open these in your browser (posts from the last 24h, newest first). Skip posts with 100+ reactions.\n")
-    for q in LINKEDIN_QUERIES:
-        url = ("https://www.linkedin.com/search/results/content/?keywords=" + urllib.parse.quote(q)
-               + "&datePosted=%22past-24h%22&sortBy=%22date_posted%22")
-        print(f"{q}\n  {url}")
+    for s in linkedin_searches():
+        print(f"{s['q']}\n  {s['url']}")
     print("\nFound a good post? Run:  python outreach.py lookup <company website>")
+
+
+# ---------- 4. store shared with the web app (data/outreach_companies.json) ----------
+
+STORE = os.path.join(DATA, "outreach_companies.json")
+STATUSES = ("new", "contacted", "replied", "skipped")
+EMPTY = {"site": "", "emails": [], "people": [], "stack": [], "boards": [], "careers": [], "jobs": [], "about": "", "topics": []}
+
+
+def load_store():
+    try:
+        with open(STORE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"updated": "", "companies": {}}
+
+
+def save_store(store):
+    os.makedirs(DATA, exist_ok=True)
+    tmp = STORE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, STORE)
+
+
+def merge(store, rows, source):
+    """Add or refresh companies, keeping what the user already did with them (status, draft)."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    for r in rows:
+        key = r["company"].lower()
+        old = store["companies"].get(key, {})
+        keep = {k: old[k] for k in ("status", "contacted_at", "draft", "first_seen") if k in old}
+        store["companies"][key] = {"source": source, "first_seen": today, "status": "new", **r, **keep, "key": key}
+    store["updated"] = datetime.now().isoformat(timespec="seconds")
+    return store
+
+
+def enrich(r):
+    site = r.get("site") or guess_site(r["company"])
+    return {**r, **(lookup(site, r["company"]) if site else EMPTY)}
+
+
+def scan(days=7):
+    """Seed rounds from the last `days` days, each with its site lookup."""
+    with ThreadPoolExecutor(8) as pool:
+        return list(pool.map(enrich, rounds(days)))
 
 
 # ---------- main ----------
@@ -257,13 +329,9 @@ def main():
     new = [r for r in found if "--all" in args or r["company"].lower() not in seen]
     print(f"{len(found)} software-ish seed rounds in the last {days} days, {len(new)} to look up\n")
 
-    def enrich(r):
-        site = guess_site(r["company"])
-        return {**r, **(lookup(site, r["company"]) if site else {"site": "", "emails": [], "people": [], "stack": [],
-                                                                  "boards": [], "careers": [], "jobs": []})}
-
     with ThreadPoolExecutor(8) as pool:
         rows = list(pool.map(enrich, new))
+    save_store(merge(load_store(), rows, "seed"))
     # Companies with open engineering roles or a found site first
     web = lambda r: any(s in r["stack"] for s in ("React", "Next.js", "iOS app", "Android app"))
     rows.sort(key=lambda r: (not r["site"], not eng_titles(r["jobs"]), not web(r), r["date"]))
