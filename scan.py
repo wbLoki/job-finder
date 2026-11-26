@@ -6,8 +6,7 @@ Personal state lives in data/ (git-ignored):
   data/scan_seen.json  URLs already reported
   data/scan_latest.csv every match from the last run
 """
-import csv, datetime, email.utils, html, json, os, re, sys, urllib.request
-import xml.etree.ElementTree as ET
+import csv, datetime, html, json, os, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -68,13 +67,6 @@ def fetch_json(url, default):
         return default
 
 
-def _rss_date(s):
-    try:
-        return email.utils.parsedate_to_datetime(s).strftime("%Y-%m-%d")
-    except (TypeError, ValueError):
-        return ""
-
-
 def strip(s):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(s or "")))
 
@@ -122,21 +114,6 @@ def remoteok():
     return [("RemoteOK", j.get("company", ""), j.get("position", ""), j.get("location", ""), j.get("url", ""),
              (j.get("date") or "")[:10], strip(j.get("description")) + " " + " ".join(j.get("tags") or []))
             for j in d if isinstance(j, dict) and j.get("position")]
-
-
-def wwr():
-    out = []
-    for cat in ["remote-full-stack-programming-jobs", "remote-front-end-programming-jobs"]:
-        xml = fetch(f"https://weworkremotely.com/categories/{cat}.rss")
-        try:
-            items = list(ET.fromstring(xml).iter("item")) if xml else []
-        except ET.ParseError:
-            items = []
-        for it in items:
-            company, _, role = (it.findtext("title") or "").partition(": ")
-            out.append(("WWR", company, role or company, it.findtext("region") or "", it.findtext("link") or "",
-                        _rss_date(it.findtext("pubDate")), strip(it.findtext("description"))))
-    return out
 
 
 def himalayas():
@@ -243,7 +220,7 @@ def load_applied():
 def main():
     show_all = "--all" in sys.argv
     tasks = ([(greenhouse, t) for t in GREENHOUSE] + [(lever, t) for t in LEVER] + [(ashby, t) for t in ASHBY]
-             + [(f, None) for f in (remotive, remoteok, wwr, himalayas, arbeitnow)]
+             + [(f, None) for f in (remotive, remoteok, himalayas, arbeitnow)]
              + [(bayt, (c, s)) for c in BAYT_COUNTRIES for s in BAYT_SEARCHES])
     with ThreadPoolExecutor(16) as pool:
         jobs = [j for batch in pool.map(lambda t: t[0](t[1]) if t[1] else t[0](), tasks) for j in batch]

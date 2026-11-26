@@ -49,7 +49,7 @@ Both are unofficial: if either site changes its internals, that source will show
 A command-line scan for remote TypeScript / React / Node roles that someone outside the US/EU can apply to. It checks:
 
 - the public job boards (Greenhouse, Lever, Ashby) of about 170 remote-friendly companies;
-- the Remotive, Remote OK, We Work Remotely and Himalayas feeds;
+- the Remotive, Remote OK and Himalayas feeds (We Work Remotely was removed: applying there needs a paid subscription);
 - **on-site jobs with relocation** (the `relocation` column says which kind; the remote-location filter is skipped for these):
   - Arbeitnow's visa-sponsorship filter (mostly Germany / Netherlands / EU; ads that need German are dropped);
   - Bayt searches in the UAE, Saudi Arabia and Qatar (employer-sponsored visas) and Morocco. Jobs for nationals only, senior/management levels and ads older than 30 days are dropped. Countries and searches are `BAYT_COUNTRIES` / `BAYT_SEARCHES` in `scan.py`.
