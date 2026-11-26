@@ -6,7 +6,7 @@ Personal state lives in data/ (git-ignored):
   data/scan_seen.json  URLs already reported
   data/scan_latest.csv every match from the last run
 """
-import csv, email.utils, html, json, os, re, sys, urllib.request
+import csv, datetime, email.utils, html, json, os, re, sys, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,7 +38,7 @@ ASHBY = ["supabase", "posthog", "deel", "n8n", "linear", "replit", "raycast", "r
 # ~2 years, mostly frontend: skip backend-only roles and postings that ask for more than MAX_YEARS.
 # "Senior" is only flagged, since some senior-titled posts ask for 2 years.
 MAX_YEARS = 3
-SENIOR = re.compile(r"\b(senior|sr\.?|experienced)\b", re.I)
+SENIOR = re.compile(r"\b(s[eé]nior|sr\.?|experienced|confirm[eé])\b", re.I)
 TITLE_OK = re.compile(r"(front[ -]?end|full[ -]?stack|software engineer|software developer|web developer|"
                       r"mobile|react|typescript|node|javascript|product engineer|ai engineer|application engineer)", re.I)
 TITLE_BAD = re.compile(r"(back[ -]?end|staff|principal|director|manager|head of|\bvp\b|lead|intern|android|ios\b|swift|kotlin|"
@@ -46,7 +46,7 @@ TITLE_BAD = re.compile(r"(back[ -]?end|staff|principal|director|manager|head of|
                        r"security|sre|site reliability|devops|qa|test|embedded|firmware|support|sales|solutions|"
                        r"salesforce|wordpress|shopify|unity|blockchain|solidity|web3|developer relations|documentation|"
                        r"platform|database|reliability|performance|release|finops|grc|operations|business|sdk|"
-                       r"forward deployed|sage|angular|python)", re.I)
+                       r"forward deployed|sage|angular|python|flutter|dynamics|openway)", re.I)
 STACK = re.compile(r"\b(typescript|react|next\.?js|node\.?js|react native|expo)\b", re.I)
 LOC_OK = re.compile(r"(anywhere(?! in (?!the world))|worldwide|global|emea|(?<!south )africa|morocco|mena|europe, middle east|^remote$)", re.I)
 LOC_BAD = re.compile(r"\b(usa?|united states|us only|canada|north america|latam|latin america|americas|uk only|india|"
@@ -153,6 +153,64 @@ def himalayas():
     return out
 
 
+# --- On-site jobs abroad that come with a visa. These skip the remote-location filter; the 8th field says why. ---
+
+GERMAN_REQUIRED = re.compile(r"(fluent|business|native|very good|excellent)[- ](level )?german|german[^.]{0,20}\b(b2|c1|c2)\b|"
+                             r"deutschkenntnisse|deutsch[^.]{0,20}(fließend|verhandlungssicher)", re.I)
+GERMAN_TEXT = re.compile(r"\b(und|wir|sie|für|mit|ihre|unser)\b", re.I)
+
+
+def arbeitnow():
+    """Arbeitnow's own visa-sponsorship filter (mostly Germany and the rest of the EU)."""
+    out = []
+    for page in range(1, 4):
+        d = fetch_json(f"https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true&page={page}", {})
+        for j in d.get("data", []):
+            desc = strip(j.get("description"))
+            # Skip jobs that need German, or whose ad is written in German
+            if GERMAN_REQUIRED.search(desc) or len(GERMAN_TEXT.findall(desc)) > 15:
+                continue
+            date = datetime.date.fromtimestamp(int(j.get("created_at") or 0)).isoformat() if j.get("created_at") else ""
+            out.append(("Arbeitnow", j.get("company_name", ""), j.get("title", ""), j.get("location", ""), j.get("url", ""),
+                        date, desc + " " + " ".join(j.get("tags") or []), "visa sponsorship"))
+        if not d.get("links", {}).get("next"):
+            break
+    return out
+
+
+BAYT_COUNTRIES = {"uae": "Gulf, employer visa", "saudi-arabia": "Gulf, employer visa", "qatar": "Gulf, employer visa",
+                  "morocco": "Morocco on-site"}
+BAYT_SEARCHES = ["react-developer", "frontend-developer", "react-native-developer", "full-stack-developer"]
+
+
+def bayt(arg):
+    """One Bayt search results page. Drops 'nationals only' and senior/management jobs."""
+    country, search = arg
+    page = fetch(f"https://www.bayt.com/en/{country}/jobs/{search}-jobs/")
+    out = []
+    for card in page.split("<li data-js-job")[1:]:
+        title = re.search(r'data-js-aid="jobID"[^>]*href="([^"]+)"[^>]*title="([^"]*)"', card)
+        if not title or "jb-label-citizenship" in card:
+            continue
+        level = re.search(r'jb-label-careerlevel"><i[^>]*></i>\s*([^<]+)', card)
+        level = level.group(1).strip() if level else ""
+        if re.search(r"senior|management|executive", level, re.I):
+            continue
+        company = re.search(r'job-company-location-wrapper">\s*<div><a[^>]*>([^<]+)', card)
+        loc = re.search(r'jb-label-location[^>]*>(.*?)</dt>', card, re.S)
+        if re.search(r'id="jb-date-\d+"[^>]*>\s*30\+', card):  # "30+ days ago": probably filled already
+            continue
+        ago = re.search(r'id="jb-date-\d+"[^>]*>\s*(\d+) days? ago', card)
+        date = (datetime.date.today() - datetime.timedelta(days=int(ago.group(1)))).isoformat() if ago else \
+            (datetime.date.today().isoformat() if re.search(r'id="jb-date-\d+"[^>]*>\s*(today|\d+ hours?)', card) else "")
+        # The card's summary is AI-written and rarely names the stack, so matches() checks Bayt titles only.
+        # The level stands in for the description so the years filter can read "0-2 Years of Experience".
+        out.append(("Bayt", html.unescape(company.group(1).strip()) if company else "", html.unescape(title.group(2)),
+                    strip(loc.group(1)).strip() if loc else country, "https://www.bayt.com" + title.group(1), date,
+                    level.lower(), BAYT_COUNTRIES[country]))
+    return out
+
+
 def location_ok(loc):
     parts = [p.strip() for p in re.split(r"[/;|]", loc) if p.strip()]
     ok = [p for p in parts if LOC_OK.search(p)]
@@ -165,11 +223,13 @@ def location_ok(loc):
 
 
 def matches(job):
-    src, company, title, loc, url, date, desc = job
-    if not TITLE_OK.search(title) or TITLE_BAD.search(title) or not location_ok(loc):
+    src, company, title, loc, url, date, desc = job[:7]
+    relocation = job[7] if len(job) > 7 else ""
+    # Relocation jobs are on-site abroad, so the remote-location filter doesn't apply to them
+    if not TITLE_OK.search(title) or TITLE_BAD.search(title) or not (relocation or location_ok(loc)):
         return False
-    # Company boards have no description to check; the feeds do, so require the stack there
-    return not desc or bool(STACK.search(title + " " + desc))
+    # Company boards have no description to check; the feeds do, so require the stack there (Bayt: see bayt())
+    return not desc or src == "Bayt" or bool(STACK.search(title + " " + desc))
 
 
 def load_applied():
@@ -183,7 +243,8 @@ def load_applied():
 def main():
     show_all = "--all" in sys.argv
     tasks = ([(greenhouse, t) for t in GREENHOUSE] + [(lever, t) for t in LEVER] + [(ashby, t) for t in ASHBY]
-             + [(f, None) for f in (remotive, remoteok, wwr, himalayas)])
+             + [(f, None) for f in (remotive, remoteok, wwr, himalayas, arbeitnow)]
+             + [(bayt, (c, s)) for c in BAYT_COUNTRIES for s in BAYT_SEARCHES])
     with ThreadPoolExecutor(16) as pool:
         jobs = [j for batch in pool.map(lambda t: t[0](t[1]) if t[1] else t[0](), tasks) for j in batch]
 
@@ -199,7 +260,8 @@ def main():
             continue
         keys.add(key)
         hits.append({"date": j[5], "source": j[0], "company": j[1], "title": j[2], "location": j[3],
-                     "min_years": min_years, "senior": "senior" if SENIOR.search(j[2]) else "", "url": j[4]})
+                     "min_years": min_years, "senior": "senior" if SENIOR.search(j[2]) else "",
+                     "relocation": j[7] if len(j) > 7 else "", "url": j[4]})
 
     os.makedirs(DATA, exist_ok=True)
     seen_path = os.path.join(DATA, "scan_seen.json")
@@ -221,7 +283,8 @@ def main():
 
     print(f"scanned {len(jobs)} postings, {len(hits)} matches, {len(new)} new")
     for h in sorted(hits if show_all else new, key=lambda h: h["date"], reverse=True):
-        print(" | ".join(str(h[k]) for k in ("date", "source", "company", "title", "location", "min_years", "senior", "url")))
+        print(" | ".join(str(h[k]) for k in ("date", "source", "company", "title", "location", "min_years", "senior",
+                                             "relocation", "url")))
 
 
 if __name__ == "__main__":
