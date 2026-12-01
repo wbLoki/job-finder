@@ -191,7 +191,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=STATIC, **kw)
 
     def log_message(self, fmt, *args):
-        if "/api/" in (args[0] if args else ""):
+        if "/api/" in str(args[0] if args else ""):
             sys.stderr.write("%s\n" % (fmt % args))
 
     def send_json(self, data, status=200):
