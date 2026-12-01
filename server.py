@@ -85,6 +85,8 @@ def search_source(name, p):
 def safe(fn, *a):
     try:
         return fn(*a)
+    except workingnomads.SourceUnavailable as e:
+        return {"error": str(e)}
     except Exception as e:
         traceback.print_exc()
         return {"error": f"{type(e).__name__}: {e}"}

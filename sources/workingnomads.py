@@ -4,8 +4,10 @@ import datetime
 import html
 import json
 import re
+import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -17,7 +19,7 @@ CONTRACT = {"ft": "full_time", "pt": "part_time", "fr": "freelance"}
 LEVELS = {"ENTRY_LEVEL": 0, "MID_LEVEL": 2, "SENIOR_LEVEL": 5}  # rough years of experience per level
 WORLDWIDE = {"anywhere", "worldwide"}
 
-_cache = {"jobs": [], "at": 0, "error": None}
+_cache = {"jobs": [], "at": 0, "error": None, "retry_at": 0}
 _lock = threading.Lock()
 
 
@@ -49,11 +51,26 @@ def _fetch():
     return jobs
 
 
+class SourceUnavailable(Exception):
+    """The site can't be used right now; shown to the user without a traceback."""
+
+
 def jobs():
     with _lock:
+        if time.time() < _cache["retry_at"]:  # don't keep asking after a refusal
+            if not _cache["jobs"]:
+                raise SourceUnavailable(_cache["error"])
+            return _cache["jobs"]
         if not _cache["jobs"] or time.time() - _cache["at"] > REFRESH_SECONDS:
             try:
                 _cache["jobs"], _cache["at"], _cache["error"] = _fetch(), time.time(), None
+            except urllib.error.HTTPError as e:
+                _cache["retry_at"] = time.time() + REFRESH_SECONDS
+                _cache["error"] = (f"the site refused the request (HTTP {e.code}). "
+                                   f"Pausing it for {REFRESH_SECONDS // 60} minutes.")
+                print("Working Nomads: " + _cache["error"], file=sys.stderr)
+                if not _cache["jobs"]:
+                    raise SourceUnavailable(_cache["error"]) from None
             except Exception as e:  # keep serving the stale copy if a refresh fails
                 _cache["error"] = str(e)
                 if not _cache["jobs"]:
