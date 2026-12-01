@@ -130,7 +130,7 @@ def himalayas():
     return out
 
 
-# --- On-site jobs abroad that come with a visa. These skip the remote-location filter; the 8th field says why. ---
+# --- On-site jobs (abroad or in Morocco); visa support is unverified. These skip the remote-location filter; the 8th field says why. ---
 
 GERMAN_REQUIRED = re.compile(r"(fluent|business|native|very good|excellent)[- ](level )?german|german[^.]{0,20}\b(b2|c1|c2)\b|"
                              r"deutschkenntnisse|deutsch[^.]{0,20}(fließend|verhandlungssicher)", re.I)
@@ -149,13 +149,13 @@ def arbeitnow():
                 continue
             date = datetime.date.fromtimestamp(int(j.get("created_at") or 0)).isoformat() if j.get("created_at") else ""
             out.append(("Arbeitnow", j.get("company_name", ""), j.get("title", ""), j.get("location", ""), j.get("url", ""),
-                        date, desc + " " + " ".join(j.get("tags") or []), "visa sponsorship"))
+                        date, desc + " " + " ".join(j.get("tags") or []), "tagged visa, unverified"))
         if not d.get("links", {}).get("next"):
             break
     return out
 
 
-BAYT_COUNTRIES = {"uae": "Gulf, employer visa", "saudi-arabia": "Gulf, employer visa", "qatar": "Gulf, employer visa",
+BAYT_COUNTRIES = {"uae": "Gulf, visa unverified", "saudi-arabia": "Gulf, visa unverified", "qatar": "Gulf, visa unverified",
                   "morocco": "Morocco on-site"}
 BAYT_SEARCHES = ["react-developer", "frontend-developer", "react-native-developer", "full-stack-developer"]
 
